@@ -51,9 +51,11 @@ header select{width:auto;font-weight:600}
 .nav button{flex:1;background:none;border:0;padding:8px 2px;border-radius:10px;font-weight:600;color:var(--mute);font-size:13px}
 .nav button.on{background:var(--ibg);color:var(--acc)}
 .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:6}
-.tx{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.tx:last-child{border:0}.tx .d{min-width:0}.tx .d b{display:block;font-weight:600;overflow-wrap:anywhere}.tx small{color:var(--mute)}
+.tx{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.tx:last-child{border:0}.tx .d{flex:1;min-width:0}.tx .d b{display:block;font-weight:600;overflow-wrap:anywhere}.tx small{color:var(--mute)}
 .tx .a{text-align:right;white-space:nowrap;font-weight:700}.tx .a small{display:block;font-weight:400}
+.dup-btn{flex:none;background:var(--ibg);color:var(--acc);border:0;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.dup-btn:active{transform:scale(.96)}
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;background:var(--ibg);color:var(--acc);margin-right:4px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
 th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
@@ -152,7 +154,7 @@ function ring(){const S=sum(cur()),A=sum(tx),ms=months();
 
 function trx(){const q=(window._q||"").toLowerCase(),sm=saldoMap();
  const L=cur().slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.n-a.n).filter(x=>!q||(x.desc+x.cat+x.method).toLowerCase().includes(q));
- return `<input id="q" placeholder="Cari transaksi..." value="${esc(window._q||"")}"><p class="muted">${L.length} transaksi. Ketuk untuk edit.</p><div class="card">${L.map(x=>`<div class="tx" data-id="${x.id}"><div class="d"><b>${esc(x.desc)}</b><small>${x.date.split("-").reverse().join("/")} <span class="tag">${esc(x.cat)}</span>${esc(x.method)}</small></div><div class="a ${x.type==="in"?"pos":"neg"}">${x.type==="in"?"+":"-"}${rp(x.amount)}<small style="color:var(--mute)">saldo ${rp(sm[x.id])}</small></div></div>`).join("")||'<span class="muted">Tidak ada data</span>'}</div>`}
+ return `<input id="q" placeholder="Cari transaksi..." value="${esc(window._q||"")}"><p class="muted">${L.length} transaksi. Ketuk untuk edit.</p><div class="card">${L.map(x=>`<div class="tx" data-id="${x.id}"><div class="d"><b>${esc(x.desc)}</b><small>${x.date.split("-").reverse().join("/")} <span class="tag">${esc(x.cat)}</span>${esc(x.method)}</small></div><div class="a ${x.type==="in"?"pos":"neg"}">${x.type==="in"?"+":"-"}${rp(x.amount)}<small style="color:var(--mute)">saldo ${rp(sm[x.id])}</small></div><button type="button" class="dup-btn" data-dup="${x.id}" aria-label="Duplikat transaksi">Duplikat</button></div>`).join("")||'<span class="muted">Tidak ada data</span>'}</div>`}
 
 function lap(){const ms=months(),Q=ms.map(k=>sum(tx.filter(x=>ym(x.date)===k))),T=sum(tx);
  const ci=[...new Set(tx.filter(x=>x.type==="in"&&x.cat!==MODAL).map(x=>x.cat))],co=[...new Set(tx.filter(x=>x.type==="out"&&x.cat!==MODAL).map(x=>x.cat))];
@@ -236,7 +238,8 @@ $("#store").onchange=async e=>{const v=e.target.value;if(v==="__new"){if(!(await
 $("#mon").onchange=e=>{mon=e.target.value;render()};
 $("#fab").onclick=()=>openForm();
 $("#modal").onclick=e=>{if(e.target.id==="modal")closeM()};
-$("#main").onclick=e=>{const r=e.target.closest(".tx[data-id]");if(r)return openForm(r.dataset.id);
+$("#main").onclick=e=>{const d=e.target.closest("[data-dup]");if(d){const x=tx.find(t=>t.id===d.dataset.dup);if(x)openForm(null,x);return}
+ const r=e.target.closest(".tx[data-id]");if(r)return openForm(r.dataset.id);
  const i=e.target.id;if(i==="ren")renameStore();if(i==="delstore")deleteStore();if(i==="reload")reloadAll();if(i==="first")newStore();if(i==="inst"&&dp){dp.prompt();dp=null;render()}
  if(e.target.id==="csv"){const t="tanggal,jenis,jumlah,keterangan,kategori,metode\n"+sorted().map(x=>[x.date,x.type==="in"?"masuk":"keluar",x.amount,'"'+x.desc.replace(/"/g,'""')+'"','"'+x.cat+'"',x.method].join(",")).join("\n");
   $("#sheet").innerHTML=`<h2 style="margin-top:0">Data CSV</h2><p class="muted">Tekan dan tahan di kotak, pilih semua, lalu salin. Tempel ke Excel atau Notes.</p><textarea id="ta" readonly>${esc(t)}</textarea><div class="row"><button class="btn" id="cl">Tutup</button></div>`;
